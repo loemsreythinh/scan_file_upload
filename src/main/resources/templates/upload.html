@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TOTAL AV - File Scanner</title>
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg-dark: #181a1b;
+            --sidebar-bg: #1f2224;
+            --text-main: #ffffff;
+            --text-muted: #9e9e9e;
+            --green-accent: #1db954;
+            --green-hover: #1aa34a;
+            --border-color: #2b2e31;
+            --danger-accent: #e74c3c;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            height: 48px;
+            background-color: var(--bg-dark);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 16px;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 13px;
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-weight: 800;
+            font-size: 16px;
+            letter-spacing: 1px;
+        }
+
+        .top-bar-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            color: var(--text-muted);
+        }
+
+        .top-bar-right a {
+            color: var(--text-muted);
+            text-decoration: none;
+        }
+
+        .top-bar-right a:hover {
+            color: var(--text-main);
+        }
+
+        .window-controls i {
+            margin-left: 10px;
+            cursor: pointer;
+        }
+
+        /* Main Container Layout */
+        .main-container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        /* Left Navigation Sidebar */
+        .sidebar {
+            width: 70px;
+            background-color: var(--sidebar-bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 10px;
+            gap: 12px;
+            border-right: 1px solid var(--border-color);
+            flex-shrink: 0;
+        }
+
+        .sidebar-item {
+            width: 50px;
+            height: 50px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-muted);
+            font-size: 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .sidebar-item:hover, .sidebar-item.active {
+            color: var(--text-main);
+            background-color: rgba(255, 255, 255, 0.05);
+        }
+
+        .sidebar-item.active {
+            color: var(--green-accent);
+        }
+
+        /* Dashboard Content Area */
+        .content {
+            flex: 1;
+            padding: 30px 50px;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+            max-width: 900px;
+            overflow-y: auto;
+        }
+
+        /* Card Section Component */
+        .section-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 40px;
+            padding-bottom: 25px;
+        }
+
+        .divider {
+            height: 1px;
+            background-color: var(--border-color);
+            width: 100%;
+        }
+
+        .card-graphic {
+            flex-shrink: 0;
+        }
+
+        /* Laptop Illustration */
+        .laptop-wrapper {
+            position: relative;
+            width: 220px;
+            height: 130px;
+            border: 3px solid #666;
+            border-radius: 8px 8px 0 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #111;
+        }
+
+        .laptop-wrapper::after {
+            content: '';
+            position: absolute;
+            bottom: -10px;
+            width: 260px;
+            height: 8px;
+            background: #555;
+            border-radius: 0 0 8px 8px;
+        }
+
+        .laptop-screen-shield {
+            font-size: 54px;
+            color: var(--green-accent);
+        }
+
+        /* Content Text & Buttons */
+        .card-details {
+            flex: 1;
+        }
+
+        .card-title {
+            color: var(--green-accent);
+            font-size: 24px;
+            font-weight: 500;
+            margin-bottom: 12px;
+        }
+
+        .card-description {
+            color: var(--text-muted);
+            font-size: 13px;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            max-width: 480px;
+        }
+
+        .btn-green {
+            background-color: var(--green-accent);
+            color: var(--text-main);
+            border: none;
+            padding: 10px 32px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-green:hover {
+            background-color: var(--green-hover);
+        }
+
+        .btn-green:disabled {
+            background-color: #4a4d4f;
+            color: #9e9e9e;
+            cursor: not-allowed;
+        }
+
+        /* Drag and Drop Zone */
+        .drop-zone {
+            border: 2px dashed var(--border-color);
+            border-radius: 10px;
+            padding: 32px 16px;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            background-color: #1c1f20;
+            position: relative;
+            text-align: center;
+        }
+
+        .drop-zone:hover, .drop-zone.dragover {
+            border-color: var(--green-accent);
+            background-color: rgba(29, 185, 84, 0.08);
+        }
+
+        .drop-zone-icon {
+            font-size: 36px;
+            margin-bottom: 12px;
+            color: var(--text-muted);
+        }
+
+        .drop-zone-text {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .drop-zone-text span {
+            color: var(--green-accent);
+            font-weight: 600;
+        }
+
+        .drop-zone input[type="file"] {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        /* File Selected Preview */
+        .file-info {
+            display: none;
+            margin-top: 14px;
+            padding: 12px 16px;
+            background-color: #1c1f20;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 13px;
+            text-align: left;
+            word-break: break-all;
+            color: var(--text-main);
+        }
+
+        .file-info strong {
+            color: var(--green-accent);
+        }
+
+        /* Result Alert Boxes */
+        .status-box {
+            display: none;
+            margin-top: 14px;
+            padding: 16px;
+            border-radius: 8px;
+            font-size: 14px;
+            text-align: left;
+            line-height: 1.6;
+        }
+
+        .status-box.success {
+            background-color: rgba(29, 185, 84, 0.1);
+            border: 1px solid var(--green-accent);
+            color: var(--green-accent);
+        }
+
+        .status-box.danger {
+            background-color: rgba(231, 76, 60, 0.1);
+            border: 1px solid var(--danger-accent);
+            color: #ff6b6b;
+        }
+
+        .status-box.loading {
+            background-color: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            text-align: center;
+        }
+
+        /* Spinner */
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--text-muted);
+            border-top-color: var(--green-accent);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Popup Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal-box {
+            background-color: var(--sidebar-bg);
+            width: 90%;
+            max-width: 420px;
+            padding: 24px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        .modal-icon {
+            font-size: 48px;
+            margin-bottom: 8px;
+            color: var(--green-accent);
+        }
+
+        .modal-box h3 {
+            margin: 8px 0;
+            font-size: 18px;
+            color: var(--text-main);
+        }
+
+        .modal-box p {
+            margin: 8px 0;
+            font-size: 14px;
+            color: var(--text-muted);
+            word-break: break-all;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .modal-actions .btn-modal {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            text-align: center;
+            color: var(--text-main);
+        }
+
+        .btn-close {
+            background-color: var(--green-accent);
+        }
+
+        .btn-close:hover {
+            background-color: var(--green-hover);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Navigation Header -->
+    <div class="top-bar">
+        <div class="brand-title">TOTAL<span style="font-weight:300;">AV</span></div>
+        <div class="top-bar-right">
+            <a href="#">Login</a>
+            <i class="fa-regular fa-circle-question"></i>
+            <div class="window-controls">
+                <i class="fa-solid fa-minus"></i>
+                <i class="fa-regular fa-square"></i>
+                <i class="fa-solid fa-xmark"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Section -->
+    <div class="main-container">
+
+        <!-- Left Navigation Icons Bar -->
+        <div class="sidebar">
+            <div class="sidebar-item active" title="Protection">
+                <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <div class="sidebar-item" title="Security Check">
+                <i class="fa-solid fa-fingerprint"></i>
+            </div>
+            <div class="sidebar-item" title="Performance">
+                <i class="fa-solid fa-gauge-high"></i>
+            </div>
+            <div class="sidebar-item" title="Password Vault">
+                <i class="fa-solid fa-key"></i>
+            </div>
+            <div class="sidebar-item" title="Account">
+                <i class="fa-solid fa-user-plus"></i>
+            </div>
+            <div class="sidebar-item" title="Settings" style="margin-top: auto; margin-bottom: 15px;">
+                <i class="fa-solid fa-gear"></i>
+            </div>
+        </div>
+
+        <!-- Right Content Dashboard -->
+        <div class="content">
+
+            <!-- Top Card: Upload & Scan -->
+            <div class="section-card">
+                <div class="card-graphic">
+                    <div class="laptop-wrapper">
+                        <i class="fa-solid fa-shield-cat laptop-screen-shield" style="display:none;"></i>
+                        <i class="fa-regular fa-circle-check laptop-screen-shield"></i>
+                    </div>
+                </div>
+                <div class="card-details">
+                    <div class="card-title">Scan & Upload a File</div>
+                    <div class="card-description">
+                        Drag & drop a file below to scan it for malware with Smart Scran. Clean files are safely saved to the secure storage folder and downloaded to your PC.
+                    </div>
+
+                    <form id="uploadForm">
+                        <div class="drop-zone" id="dropZone">
+                            <div class="drop-zone-icon"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+                            <div class="drop-zone-text">
+                                Drag & Drop file here or <span>Browse</span>
+                            </div>
+                            <input type="file" id="fileInput" name="file" required />
+                        </div>
+
+                        <div id="fileInfo" class="file-info"></div>
+
+                        <div style="margin-top: 16px;">
+                            <button type="submit" id="submitBtn" class="btn-green" disabled>Scan & Upload File</button>
+                        </div>
+                    </form>
+
+                    <!-- Dynamic Status Output -->
+                    <div id="statusBox" class="status-box"></div>
+                </div>
+            </div>
+
+            <!-- Divider Line -->
+            <div class="divider"></div>
+
+            <!-- Bottom Card: Scan Result -->
+            <div class="section-card">
+                <div class="card-details">
+                    <div class="card-title">Smart Scan Results..</div>
+                    <div class="card-description">
+                        Files you upload are scanned by the Smart Scan tool. The result for your last uploaded file appears here.
+                    </div>
+                    <div class="action-row" style="display:flex; align-items:center; gap:15px;">
+                        <button class="btn-green" onclick="window.location.reload();">Start new scan</button>
+                    </div>
+                </div>
+                <div class="card-graphic">
+                    <div class="progress-circle" id="resultCircle">
+                        —
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Popup Alert Modal -->
+    <div id="downloadModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-icon"><i class="fa-solid fa-circle-check"></i></div>
+            <h3>Download Success</h3>
+            <p>Your file has been scanned, saved, and downloaded successfully.</p>
+            <div class="modal-actions">
+                <button type="button" id="modalCloseBtn" class="btn-modal btn-close">OK</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+    const fileInfo = document.getElementById('fileInfo');
+    const submitBtn = document.getElementById('submitBtn');
+    const statusBox = document.getElementById('statusBox');
+    const resultCircle = document.getElementById('resultCircle');
+    const downloadModal = document.getElementById('downloadModal');
+    const modalCloseBtn = document.getElementById('modalCloseBtn');
+
+    // Close the popup
+    modalCloseBtn.addEventListener('click', () => {
+        downloadModal.classList.remove('show');
+    });
+
+    // Click outside to close
+    downloadModal.addEventListener('click', (e) => {
+        if (e.target === downloadModal) downloadModal.classList.remove('show');
+    });
+
+    // Drag and Drop highlighting
+    ['dragenter', 'dragover'].forEach(eventName => {
+        dropZone.addEventListener(eventName, (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        }, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+        dropZone.addEventListener(eventName, (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+        }, false);
+    });
+
+    // Update file preview when file is selected
+    fileInput.addEventListener('change', () => {
+        if (fileInput.files.length > 0) {
+            const file = fileInput.files[0];
+            fileInfo.style.display = 'block';
+            fileInfo.innerHTML = `<strong>Selected:</strong> ${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+            submitBtn.disabled = false;
+            statusBox.style.display = 'none';
+            resultCircle.textContent = '—';
+            resultCircle.style.borderColor = '#2b2e31';
+        }
+    });
+
+    // Form Submission with Scan Feedback
+    document.getElementById('uploadForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        if (fileInput.files.length === 0) return;
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+
+        // UI Loading State
+        submitBtn.disabled = true;
+        statusBox.style.display = 'block';
+        statusBox.className = 'status-box loading';
+        statusBox.innerHTML = '<span class="spinner"></span>Scanning file for viruses with ClamAV... Please wait.';
+        resultCircle.textContent = '…';
+        resultCircle.style.borderColor = '#9e9e9e';
+
+        try {
+            const response = await fetch('/api/files/upload', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                statusBox.className = 'status-box success';
+                statusBox.innerHTML = `
+                    <strong>File Clean & Saved!</strong><br/>
+                    • <strong>File Name:</strong> ${data.fileName}<br/>
+                    • <strong>Message:</strong> ${data.message}
+                `;
+                resultCircle.textContent = '100%';
+                resultCircle.style.borderColor = '#1db954';
+
+                // 1. Automatically start the download to the user's PC
+                const downloadUrl = data.downloadUrl;
+                const a = document.createElement('a');
+                a.href = downloadUrl;
+                a.download = '';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+
+                // 2. Show popup alert that download succeeded
+                downloadModal.classList.add('show');
+            } else {
+                statusBox.className = 'status-box danger';
+                statusBox.innerHTML = `
+                    <strong>Threat Detected / Upload Rejected!</strong><br/>
+                    • <strong>Reason:</strong> ${data.reason || data.message || 'Unknown error'}
+                `;
+                resultCircle.textContent = '✕';
+                resultCircle.style.borderColor = '#e74c3c';
+            }
+        } catch (error) {
+            statusBox.className = 'status-box danger';
+            statusBox.innerHTML = '<strong>System Error:</strong> Unable to reach the server or antivirus scanner.';
+            resultCircle.textContent = '✕';
+            resultCircle.style.borderColor = '#e74c3c';
+        } finally {
+            submitBtn.disabled = false;
+        }
+    });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>Home - Protected Area</title>
+</head>
+<body>
+
+    <h1>Welcome to Dashboard</h1>
+    <p>Logged in as: <strong sec:authentication="name">User</strong></p>
+    <p>Assigned Roles: <span sec:authentication="principal.authorities">[ROLES]</span></p>
+
+    <form th:action="@{/logout}" method="post">
+        <button type="submit">Sign Out</button>
+    </form>
+
+</body>
+</html>
